@@ -25,6 +25,21 @@ wss.on('connection',ws=>{
     if(m.t==='crear'){if(salas.size>=500)return;const c=codigo(),s={c,j:new Set(),vacia:Date.now()};salas.set(c,s);entrar(ws,s,m)}
     else if(m.t==='unir'){const s=salas.get(String(m.codigo).toUpperCase());s?entrar(ws,s,m):env(ws,{t:'error',msg:'No existe esa sala'})}
     else if(m.t==='salir'){salir(ws);env(ws,{t:'fuera'})}
+  else if(m.t==='chat'&&ws.sala){
+  const texto=String(m.texto||'').trim().slice(0,120);
+  if(!texto)return;
+  const ahora=Date.now();
+  if(ws.ultimoChat&&ahora-ws.ultimoChat<700)return;
+  ws.ultimoChat=ahora;
+  for(const jugador of ws.sala.j){
+    env(jugador,{
+      t:'chat',
+      id:ws.id,
+      nombre:ws.nombre,
+      texto
+    });
+  }
+}
     else if(m.t==='estado'&&ws.sala&&Array.isArray(m.e)&&m.e.length===8&&m.e.every(Number.isFinite))ws.e=m.e;
   });
   ws.on('close',()=>salir(ws));
